@@ -106,7 +106,7 @@ Die beiden Examens-PDFs sind **nicht** Teil des Repositorys und werden über `.v
 
 ## Offline-Cache aktualisieren
 
-Der Service Worker cached die App komplett (inkl. `assets/seed.json`, pdf.js, CMaps, Schriften). Wenn du Dateien änderst/ergänzt, die im Cache liegen, erhöhe in `sw.js` die `CACHE_VERSION` (z. B. `sachkunde-trainer-v2` → `v3`) und nimm neue Dateien in `CORE_ASSETS` auf. `sw.js` selbst wird mit `Cache-Control: no-cache` ausgeliefert (siehe `vercel.json`).
+Der Service Worker cached die App komplett (inkl. `assets/seed.json`, pdf.js, CMaps, Schriften). Wenn du Dateien änderst/ergänzt, die im Cache liegen, erhöhe in `sw.js` die `CACHE_VERSION` (z. B. `sachkunde-trainer-v3` → `v4`) und nimm neue Dateien in `CORE_ASSETS` auf. `sw.js` selbst wird mit `Cache-Control: no-cache` ausgeliefert (siehe `vercel.json`).
 
 ## Hosting auf Vercel
 

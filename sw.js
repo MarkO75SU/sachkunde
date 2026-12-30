@@ -1,5 +1,5 @@
 /* Service Worker: cached die komplette App inkl. pdf.js, CMaps und Schriften für Offline-Betrieb. */
-const CACHE_VERSION = 'sachkunde-trainer-v2';
+const CACHE_VERSION = 'sachkunde-trainer-v3';
 const CORE_ASSETS = [
   './',
   './index.html',

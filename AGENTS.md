@@ -4,6 +4,7 @@
 - Reine statische Web-App (Vanilla JS/HTML/CSS, kein Build, kein npm im Projekt). Kein Lint/Typecheck/Test-Skript vorhanden.
 - Lokal starten: `vercel dev` (bzw. für Tests `node C:\Users\markuso\AppData\Local\Temp\pwtest\test-server.js`, statisch + `api/login.js` mit Test-Zugangsdaten) im Projektordner, dann `http://127.0.0.1:8123` öffnen (nicht per `file://`; ein reiner Dateiserver reicht wegen `/api/login` nicht).
 - Externe E2E-Prüfung (Playwright, nicht im Repo): `C:\Users\markuso\AppData\Local\Temp\pwtest\e2e.js` (Chromium 1255, 91 Prüfungen); setzt `test-server.js` auf Port 8123 voraus.
+- Externer Responsive-Audit: `C:\Users\markuso\AppData\Local\Temp\pwtest\responsive.js` (15 Viewports von 320×568 bis 2560×1440 inkl. Landscape/Tablet, je 12 Ansichten inkl. Login, Lernen, Prüfung, Editor-Modal, Import, Daten; prüft horizontales Überlaufen).
 - Die beiden Prüfungs-PDFs sind per `.gitignore` vom öffentlichen Repo ausgeschlossen und nur lokal vorhanden.
 
 ## Architecture
@@ -16,7 +17,7 @@
 - `assets/parser.js`: pdf.js-basiert; erkennt Fragen an Schriftgröße/Position, Lösungen spaltenweise, Bildausschnitte über `paintImageXObject`-Rects + Seiten-Render (Scale 2 → PNG-Blob). `EXPECTED_IMAGE_NRS=[6,16,26,46,56,65,75]` (alle in Kategorie 1); Fragennummern sind nicht kategorieweise fortlaufend (z. B. Q1, Q31, Q41 in Kategorie 2).
 - `assets/backup.js`: Format `{format:'sachkunde-backup', version:1, exportedAt, data}`; Bilder als Data-URLs; `validateBackup` prüft vollständig vor jedem Schreiben; Dateiname `sachkunde-sicherung-<user>-YYYY-MM-DD.json`; Verlauf behält `details`, `percent`, `categories`, `questionIds`.
 - Fortschritt: `streak>=2` = gelernt; `attempts>0 && streak<2` = unsicher; Fehlerpool = `wrong>0 && streak<2`. Bewertung nur exakt (Set-Gleichheit) richtig. Keine bestanden/nicht-bestanden-Aussage, nur Lernziel-Vergleich (Standard 80 %).
-- PWA: `manifest.webmanifest`, `icons/icon-{192,512}.png`, `sw.js` (Cache `sachkunde-trainer-v2`, `CORE_ASSETS` inkl. `assets/seed.json`, `api` wird nicht gecacht, aller CMaps/Standard-Schriften unter `vendor/pdfjs/`; Navigation network-first mit Fallback `./index.html`, übrige same-origin GETs cache-first).
+- PWA: `manifest.webmanifest`, `icons/icon-{192,512}.png`, `sw.js` (Cache `sachkunde-trainer-v3`, `CORE_ASSETS` inkl. `assets/seed.json`, `api` wird nicht gecacht, aller CMaps/Standard-Schriften unter `vendor/pdfjs/`; Navigation network-first mit Fallback `./index.html`, übrige same-origin GETs cache-first).
 - `vercel.json`: no-cache für `sw.js`/`index.html`, Sicherheitsheader. Einziger Server-Endpunkt `api/login.js`; keine externen Aufrufe zur Laufzeit, kein Tracking.
 
 ## Key quirks
