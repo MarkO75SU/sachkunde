@@ -26,7 +26,8 @@
 - `hasImage` wird beim Laden aus dem `images`-Store neu berechnet; `solution`/`options` werden nur bei manueller Bearbeitung geändert, nie automatisch umformuliert.
 - Login ist rein clientseitig (statische App) und kein echter Zugriffsschutz; IndexedDB-Daten bleiben pro Nutzer getrennt.
 - UI-Sprache Deutsch; CSS-Klassen in `assets/styles.css` (u. a. `.notice.ok/.warn/.danger/.info`, `.badge.*`, `.option.is-correct/.is-wrong-selected/...`, `.btn-small`, `.modal-narrow`, `label.field`).
-- Git: Remote `https://github.com/MarkO75SU/sachkunde` (öffentlich). PDFs und `.vercel` sind ignoriert.
+- Git: Remote `https://github.com/MarkO75SU/sachkunde` (öffentlich). PDFs und `.vercel` sind ignoriert. Für Vercel zusätzlich `.vercelignore` (PDFs, AGENTS.md, links.txt), damit die PDFs nicht öffentlich gehostet werden.
+- Vercel-Projekt `projekt_sachkunde` (Team `marko75sus-projects`), Produktions-URL `https://projektsachkunde.vercel.app`; Deployment-URLs sind durch Vercel-Schutz nicht öffentlich, das Alias schon.
 
 ## Important files
 | Pfad | Zweck |

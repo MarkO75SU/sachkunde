@@ -90,7 +90,7 @@ assets/
 vendor/pdfjs/               pdf.js 3.11.174 (min.js, Worker, CMaps, Standard-Schriften, Lizenz)
 ```
 
-Die beiden Examens-PDFs sind **nicht** Teil des Repositorys (nur lokal, werden zur Laufzeit importiert). Die App selbst enthält keine Prüfungsfragen.
+Die beiden Examens-PDFs sind **nicht** Teil des Repositorys und werden über `.vercelignore` auch nicht mit `vercel` hochgeladen (nur lokal, werden zur Laufzeit importiert). Die App selbst enthält keine Prüfungsfragen.
 
 ## Offline-Cache aktualisieren
 

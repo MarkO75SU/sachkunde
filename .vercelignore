@@ -1,0 +1,10 @@
+# Nicht ins öffentliche Hosting hochladen (fremde Prüfungsinhalte)
+Sachkundefragen-neu-ab-01.01.2025.pdf
+Sachkundefragen-Loesungen-neu-ab-01.01.2025.pdf
+
+# Projekt-/Agent-Doku nicht als Website-Inhalt veröffentlichen
+AGENTS.md
+links.txt
+.git
+.gitignore
+.vercel
