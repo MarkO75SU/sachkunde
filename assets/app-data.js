@@ -13,7 +13,7 @@
     const target = state.settings.target;
     const bs = state.backupState;
     let html = '<div class="page-head"><div><span class="eyebrow">Daten</span><h1>Daten &amp; Einstellungen</h1>' +
-      '<p>Alles wird automatisch lokal in IndexedDB gespeichert – getrennt pro Nutzerkonto in diesem Browser. Für ein anderes Gerät nutzt du die Sicherung.</p></div></div>';
+      '<p>Die 197 Aufgaben und 7 Bilder sind fest in der App enthalten und stehen jedem Nutzer sofort zur Verfügung. Dein Lernstand wird automatisch lokal in IndexedDB gespeichert – getrennt pro Nutzerkonto in diesem Browser. Für ein anderes Gerät nutzt du die Sicherung.</p></div></div>';
 
     html += '<div class="grid grid-2">' +
       '<section class="card"><div class="card-head"><h2>Lernziel</h2><span class="badge accent">' + target + ' %</span></div>' +
@@ -53,13 +53,13 @@
       '<div class="grid grid-2">' +
       '<div><h3>Nur Fortschritt zurücksetzen</h3><p class="small muted" style="margin-top:.3rem">Löscht Antworten, Fehlertraining, Verlauf der Prüfungssimulationen und die laufende Sitzung. Fragen, Bilder, Notizen, Merkliste und Einstellungen bleiben erhalten.</p>' +
       '<button class="btn btn-secondary" type="button" data-action="reset-progress" style="margin-top:.6rem">' + icon('repeat') + 'Fortschritt zurücksetzen</button></div>' +
-      '<div><h3>Alle Daten löschen</h3><p class="small muted" style="margin-top:.3rem">Löscht alles für diesen Nutzer: Fragen, Bilder, Fortschritt, Notizen, Merkliste, Einstellungen, Verlauf und laufende Sitzung.</p>' +
+      '<div><h3>Alle Daten löschen</h3><p class="small muted" style="margin-top:.3rem">Löscht alle persönlichen Daten dieses Nutzers: Fortschritt, Notizen, Merkliste, Einstellungen, Verlauf, laufende Sitzung sowie eigene Änderungen an Fragen und Bildern. Anschließend werden die 197 mitgelieferten Aufgaben und 7 Bilder neu angelegt.</p>' +
       '<button class="btn btn-danger" type="button" data-action="reset-all" style="margin-top:.6rem">' + icon('x') + 'Alle Daten löschen</button></div>' +
       '</div></section>';
 
     html += '<section class="section"><div class="card tight"><div class="card-head"><h3>Offline &amp; Speicherung</h3>' + icon('info') + '</div>' +
       '<ul class="list-clean small muted">' +
-      '<li>Die App ist nach dem ersten Laden online als PWA zwischengespeichert und funktioniert danach ohne Internet. Import, Lernen, Speichern und Sichern laufen komplett lokal.</li>' +
+      '<li>Die App ist nach dem ersten Laden online als PWA zwischengespeichert und funktioniert danach ohne Internet. Fragen, Bilder, Lernen, Speichern und Sichern laufen komplett lokal.</li>' +
       '<li>Es gibt keinen Server, kein Login-Konto, kein Tracking und keine externen Aufrufe zur Laufzeit; pdf.js wird mitgeliefert.</li>' +
       '<li>Jeder Nutzer (markus/karin) hat in diesem Browser eine eigene lokale Datenbank. Auf einem anderen Gerät oder nach dem Löschen der Browserdaten brauchst du eine Sicherungsdatei.</li>' +
       '<li>Der Passwortschutz ist rein clientseitig umgesetzt (statische Offline-App) und dient als Zugangshürde, nicht als Schutz vor technisch versierten Personen mit Gerätezugriff.</li>' +
@@ -175,7 +175,7 @@
   ST.actions['reset-all'] = async () => {
     const ok = await ST.showConfirm({
       title: 'Wirklich alle Daten löschen?',
-      bodyHTML: '<p>Es werden <strong>alle Daten des Nutzers „' + esc(state.user) + '“</strong> auf diesem Gerät gelöscht: Fragen, Bilder, Fortschritt, Notizen, Merkliste, Einstellungen, Verlauf und laufende Sitzung.</p><p><strong>Das lässt sich nicht rückgängig machen.</strong> Eine vorhandene Sicherungsdatei bleibt davon unberührt.</p>',
+      bodyHTML: '<p>Es werden <strong>alle persönlichen Daten des Nutzers „' + esc(state.user) + '“</strong> auf diesem Gerät gelöscht: Fortschritt, Notizen, Merkliste, Einstellungen, Verlauf, laufende Sitzung sowie eigene Änderungen an Fragen und Bildern.</p><p>Anschließend werden die <strong>197 mitgelieferten Aufgaben und 7 Bilder</strong> neu angelegt.</p><p><strong>Das lässt sich nicht rückgängig machen.</strong> Eine vorhandene Sicherungsdatei bleibt davon unberührt.</p>',
       confirmLabel: 'Alle Daten löschen',
       danger: true,
     });
@@ -189,7 +189,9 @@
     state.backupState = null;
     state.studySummary = null;
     state.lastResult = null;
-    ST.toast('Alle Daten gelöscht.');
+    let reseeded = false;
+    try { reseeded = await ST.ensureSeed(); } catch (err) { ST.toast('Mitgelieferte Aufgaben konnten nicht neu angelegt werden: ' + (err && err.message ? err.message : err), true); }
+    if (reseeded) ST.toast('Alle persönlichen Daten gelöscht – mitgelieferte Aufgaben neu angelegt.');
     ST.navigate('#start');
   };
 })();

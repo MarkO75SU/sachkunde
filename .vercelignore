@@ -8,3 +8,4 @@ links.txt
 .git
 .gitignore
 .vercel
+.env*

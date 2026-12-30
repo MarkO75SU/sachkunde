@@ -8,9 +8,11 @@
   const pdfjsLib = window.pdfjsLib;
   const ST = (window.ST = window.ST || {});
 
-  /* Rein clientseitiger Zugangsschutz (kein Server, kein echtes Sicherheitsnetz). */
-  const USERS = { markus: 'markus', karin: 'karin' };
-  const SESSION_KEY = 'sachkunde-trainer.user';
+  /* Anmeldung über die Serverless-Funktion /api/login. Zugangsdaten stehen nur als Vercel-Secrets
+     auf dem Server, nicht im Client-Code. Nach erfolgreicher Anmeldung wird ein signiertes Token
+     lokal gespeichert, damit die App auch offline startet. */
+  const AUTH_KEY = 'sachkunde-trainer.auth';
+  const LEGACY_SESSION_KEY = 'sachkunde-trainer.user';
   const IMAGE_QUESTIONS = parser.EXPECTED_IMAGE_NRS;
 
   const HASH_VIEW = {
@@ -53,13 +55,13 @@
     lastResult: null,
     loginError: null,
     loginUser: '',
+    loginBusy: false,
   });
 
   ST.db = db;
   ST.backup = backup;
   ST.parser = parser;
   ST.pdfjs = pdfjsLib;
-  ST.USERS = USERS;
   ST.IMAGE_QUESTIONS = IMAGE_QUESTIONS;
   ST.HASH_VIEW = HASH_VIEW;
   ST.VIEW_HASH = VIEW_HASH;
@@ -162,6 +164,46 @@
     state.settings.target = targetRow && Number.isFinite(targetRow.value) && targetRow.value >= 0 && targetRow.value <= 100 ? targetRow.value : 80;
     state.history = data.history.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
     state.session = data.session.find((s) => s.id === 'current') || null;
+  };
+
+  /* Mitgelieferte Aufgaben (197 Fragen + 7 Bilder) beim ersten Start automatisch anlegen. */
+  let seedPromise = null;
+  ST.ensureSeed = async function ensureSeed() {
+    if (state.questions.length) return false;
+    if (!seedPromise) {
+      seedPromise = (async () => {
+        const res = await fetch(new URL('assets/seed.json', document.baseURI).href, { cache: 'force-cache' });
+        if (!res.ok) throw new Error('seed.json konnte nicht geladen werden (' + res.status + ').');
+        const seed = await res.json();
+        if (!seed || !Array.isArray(seed.questions) || !seed.questions.length) throw new Error('Die Aufgabendatei enthält keine Fragen.');
+        const now = new Date().toISOString();
+        const questions = seed.questions.map((q) => ({
+          id: String(q.id),
+          nr: q.nr,
+          categoryNr: q.categoryNr,
+          categoryName: q.categoryName,
+          text: q.text,
+          options: (q.options || []).map((o) => ({ key: o.key, text: o.text })),
+          solution: (q.solution || []).slice(),
+          warnings: (q.warnings || []).slice(),
+          hasImage: q.hasImage === true,
+          importedAt: now,
+          updatedAt: now,
+        }));
+        const ids = new Set(questions.map((q) => q.id));
+        const images = (seed.images || [])
+          .filter((im) => im && ids.has(String(im.questionId)) && im.dataUrl)
+          .map((im) => ({ questionId: String(im.questionId), blob: backup.dataUrlToBlob(im.dataUrl), updatedAt: now }));
+        await db.replaceContent(questions, images);
+        await ST.loadState();
+        return true;
+      })();
+    }
+    try {
+      return await seedPromise;
+    } finally {
+      seedPromise = null;
+    }
   };
 
   ST.imageUrl = function imageUrl(id) {
@@ -360,11 +402,12 @@
   };
 
   ST.renderNoQuestions = function renderNoQuestions(feature) {
-    return '<div class="page-head"><div><span class="eyebrow">' + esc(feature || 'Übersicht') + '</span><h1>Noch keine Fragen importiert</h1></div></div>' +
-      '<div class="card empty"><div class="empty-icon">' + icon('upload') + '</div>' +
-      '<h2>Importiere zuerst deine beiden PDFs</h2>' +
-      '<p>Die App bringt keine Fragen mit. Unter „Import“ wählst du „Sachkundefragen“ und „Sachkundefragen Lösungen“ aus. Alles wird lokal verarbeitet und gespeichert.</p>' +
-      '<a class="btn" href="#import">' + icon('upload') + 'Zum PDF-Import</a></div>';
+    return '<div class="page-head"><div><span class="eyebrow">' + esc(feature || 'Übersicht') + '</span><h1>Fragen konnten nicht geladen werden</h1></div></div>' +
+      '<div class="card empty"><div class="empty-icon">' + icon('alert') + '</div>' +
+      '<h2>Die mitgelieferten Aufgaben fehlen in diesem Browser noch</h2>' +
+      '<p>Eigentlich enthält die App 197 Fragen in 20 Kategorien und 7 Bilder. Sie werden beim ersten Start automatisch angelegt. Lade die Seite neu (beim allerersten Mal bitte online, damit der Offline-Cache gefüllt wird) – oder lies die beiden PDFs unter „Import“ ein.</p>' +
+      '<div class="btn-row" style="justify-content:center"><button class="btn" type="button" data-action="retry-seed">' + icon('repeat') + 'Nochmal laden</button>' +
+      '<a class="btn btn-secondary" href="#import">' + icon('upload') + 'Zum PDF-Import</a></div></div>';
   };
 
   ST.historyLine = function historyLine(rec) {
@@ -380,10 +423,11 @@
     if (!state.questions.length) {
       return '<div class="page-head"><div><span class="eyebrow">Start</span><h1>Prüfungsvorbereitung Sachkundenachweis</h1>' +
         '<p>Für Hundehalter nach § 11 Abs. 3 LHundG NRW – privat, werbefrei und vollständig offline nutzbar.</p></div></div>' +
-        '<div class="card empty"><div class="empty-icon">' + icon('book') + '</div><h2>In drei Schritten startklar</h2>' +
-        '<p><strong>1.</strong> Beide PDFs importieren (Fragen &amp; Lösungen). <strong>2.</strong> Prüfbericht ansehen und bei Bedarf Einträge korrigieren. <strong>3.</strong> Nach Kategorie, in der Prüfungssimulation, im Fehlertraining oder mit der Merkliste üben.</p>' +
-        '<div class="btn-row" style="justify-content:center"><a class="btn" href="#import">' + icon('upload') + 'PDFs importieren</a></div>' +
-        '<p class="small muted" style="margin-top:.9rem">Deine Fragen, Bilder, Fortschritte und Notizen bleiben ausschließlich in diesem Browser auf diesem Gerät.</p></div>' +
+        '<div class="card empty"><div class="empty-icon">' + icon('alert') + '</div><h2>Mitgelieferte Aufgaben konnten nicht geladen werden</h2>' +
+        '<p>Die App enthält 197 Fragen in 20 Kategorien und 7 Bilder. Sie wurden in diesem Browser noch nicht angelegt – meistens hilft ein Neuladen der Seite (beim ersten Mal online, damit der Offline-Cache gefüllt wird). Alternativ kannst du die beiden PDFs unter „Import“ einlesen.</p>' +
+        '<div class="btn-row" style="justify-content:center"><button class="btn" type="button" data-action="retry-seed">' + icon('repeat') + 'Nochmal laden</button>' +
+        '<a class="btn btn-secondary" href="#import">' + icon('upload') + 'Zum PDF-Import</a></div>' +
+        '<p class="small muted" style="margin-top:.9rem">Deine Fortschritte und Notizen bleiben ausschließlich in diesem Browser auf diesem Gerät.</p></div>' +
         '<section class="section"><div class="grid grid-3">' +
         '<div class="card tight"><div class="card-head"><h3>Lernen</h3>' + icon('book') + '</div><p class="small muted">Nach Kategorie mit sofortiger Auflösung.</p></div>' +
         '<div class="card tight"><div class="card-head"><h3>Prüfungssimulation</h3>' + icon('clipboard') + '</div><p class="small muted">30 gemischte Fragen, mindestens eine je Kategorie.</p></div>' +
@@ -514,39 +558,85 @@
   }
 
   /* ---------- Anmeldung ---------- */
+  function readAuth() {
+    try {
+      const raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) return null;
+      const a = JSON.parse(raw);
+      if (!a || !a.user || !a.token) return null;
+      if (!a.exp || Number(a.exp) <= Date.now()) { localStorage.removeItem(AUTH_KEY); return null; }
+      return a;
+    } catch (_) { return null; }
+  }
+
+  function saveAuth(auth) {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (_) { /* egal */ }
+  }
+
+  function clearAuth() {
+    try { localStorage.removeItem(AUTH_KEY); } catch (_) { /* egal */ }
+    try { sessionStorage.removeItem(LEGACY_SESSION_KEY); } catch (_) { /* egal */ }
+  }
+
   function renderLogin() {
     const root = document.getElementById('login-screen');
     root.hidden = false;
     root.innerHTML = '<div class="login-card" role="main">' +
       '<div class="login-brand"><svg viewBox="0 0 32 32" width="42" height="42" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#1f5c46"/><path d="M8 22c2-5 5-7 8-7s6 2 8 7" fill="none" stroke="#f7f3ea" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="11" r="2" fill="#f7f3ea"/><circle cx="20" cy="11" r="2" fill="#f7f3ea"/></svg>' +
       '<div><strong>Sachkunde-Trainer</strong><small>Hundehalter NRW · privat &amp; offline</small></div></div>' +
-      '<h1>Anmeldung</h1><p>Geschützter Zugang für die eingerichteten Nutzerkonten. Jeder Nutzer hat auf diesem Gerät eigene Fragen, Fortschritte und Notizen.</p>' +
+      '<h1>Anmeldung</h1><p>Geschützter Zugang für die eingerichteten Nutzerkonten. Jeder Nutzer hat auf diesem Gerät eigene Fortschritte und Notizen.</p>' +
       '<form class="login-form" id="login-form" novalidate autocomplete="off">' +
       (state.loginError ? '<div class="login-error" role="alert">' + esc(state.loginError) + '</div>' : '') +
       '<label class="field">Nutzername<input class="input" id="login-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" value="' + esc(state.loginUser || '') + '" required></label>' +
       '<label class="field">Passwort<input class="input" id="login-pass" name="password" type="password" autocomplete="current-password" required></label>' +
-      '<button class="btn btn-wide" type="submit">Anmelden</button></form>' +
-      '<p class="login-foot">Offline-Zugangsschutz im Browser. Bei vergessenem Passwort hilft nur das Zurücksetzen der Website-Daten.</p></div>';
+      '<button class="btn btn-wide" type="submit"' + (state.loginBusy ? ' disabled' : '') + '>' + (state.loginBusy ? 'Anmeldung läuft …' : 'Anmelden') + '</button></form>' +
+      '<p class="login-foot">Die Zugangsdaten werden auf dem Server geprüft und nicht in der App gespeichert. Nach erfolgreicher Anmeldung funktioniert die App auch ohne Internet.</p></div>';
     const form = document.getElementById('login-form');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (state.loginBusy) return;
       const u = (document.getElementById('login-user').value || '').trim().toLowerCase();
       const p = document.getElementById('login-pass').value || '';
       state.loginUser = u;
-      if (!USERS[u] || USERS[u] !== p) {
-        state.loginError = 'Nutzername oder Passwort ist falsch.';
+      if (!u || !p) {
+        state.loginError = 'Bitte Nutzername und Passwort eingeben.';
         renderLogin();
-        const pass = document.getElementById('login-pass');
-        if (pass) pass.focus();
         return;
       }
+      state.loginBusy = true;
       state.loginError = null;
-      sessionStorage.setItem(SESSION_KEY, u);
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Anmeldung läuft …'; }
       try {
-        await enterApp(u);
+        const res = await fetch(new URL('api/login', document.baseURI).href, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          body: JSON.stringify({ user: u, pass: p }),
+        });
+        let data = null;
+        try { data = await res.json(); } catch (_) { data = null; }
+        if (!res.ok || !data || !data.ok) {
+          state.loginError = res.status === 401
+            ? 'Nutzername oder Passwort ist falsch.'
+            : ((data && data.error) ? data.error : 'Anmeldung fehlgeschlagen (HTTP ' + res.status + ').');
+          state.loginBusy = false;
+          renderLogin();
+          const pass = document.getElementById('login-pass');
+          if (pass) pass.focus();
+          return;
+        }
+        saveAuth({ user: data.user, token: data.token, exp: data.exp });
+        await enterApp(data.user);
       } catch (err) {
-        state.loginError = 'Anmeldung fehlgeschlagen: ' + (err && err.message ? err.message : err);
+        console.error(err);
+        clearAuth();
+        state.user = null;
+        state.loginError = 'Anmeldung derzeit nicht möglich (keine Verbindung zum Anmeldeserver). Beim ersten Anmelden auf einem Gerät wird einmal Internet benötigt.';
+        state.loginBusy = false;
         renderLogin();
+      } finally {
+        state.loginBusy = false;
       }
     });
     const userInput = document.getElementById('login-user');
@@ -567,6 +657,12 @@
     state.currentView = HASH_VIEW[location.hash] || 'dashboard';
     db.configure(user);
     await ST.loadState();
+    try {
+      await ST.ensureSeed();
+    } catch (err) {
+      console.error(err);
+      setTimeout(() => ST.toast('Mitgelieferte Aufgaben konnten nicht geladen werden: ' + (err && err.message ? err.message : err), true), 300);
+    }
     document.getElementById('login-screen').hidden = true;
     document.getElementById('login-screen').innerHTML = '';
     document.body.classList.remove('locked');
@@ -579,8 +675,10 @@
   function hashHandler() { onHashChange(false); }
 
   async function logout() {
-    sessionStorage.removeItem(SESSION_KEY);
+    clearAuth();
     state.user = null;
+    state.loginBusy = false;
+    state.loginError = null;
     state.questions = [];
     state.questionById = new Map();
     state.images = new Map();
@@ -624,6 +722,14 @@
 
   ST.actions.logout = async () => { await logout(); };
   ST.actions['resume-session'] = () => ST.resumeSession();
+  ST.actions['retry-seed'] = async () => {
+    try {
+      await ST.ensureSeed();
+      ST.render();
+    } catch (err) {
+      ST.toast('Laden fehlgeschlagen: ' + (err && err.message ? err.message : err), true);
+    }
+  };
 
   ST.pdfOptions = function pdfOptions() {
     const base = document.baseURI;
@@ -641,13 +747,14 @@
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
       navigator.serviceWorker.register('./sw.js').catch(() => { /* Offline-Cache optional */ });
     }
-    const u = sessionStorage.getItem(SESSION_KEY);
-    if (u && USERS[u]) {
+    const auth = readAuth();
+    if (auth) {
       try {
-        await enterApp(u);
+        await enterApp(auth.user);
         return;
       } catch (err) {
         console.error(err);
+        clearAuth();
       }
     }
     showLogin();

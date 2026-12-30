@@ -80,11 +80,11 @@
   function renderImport() {
     const f = state.importFiles;
     const busy = state.importBusy;
-    let html = '<div class="page-head"><div><span class="eyebrow">Import</span><h1>PDFs importieren</h1>' +
-      '<p>Die App enthält von Haus aus keine Fragen. Wähle beide PDFs aus – die Verarbeitung passiert vollständig lokal in deinem Browser, ohne Upload.</p></div></div>';
+    let html = '<div class="page-head"><div><span class="eyebrow">Import</span><h1>PDFs erneut einlesen <span class="badge">optional</span></h1>' +
+      '<p>Die 197 Aufgaben inklusive Lösungen und der 7 Zeichnungen sind bereits fest in der App enthalten – du musst nichts hochladen. Hier kannst du die beiden Original-PDFs nur dann erneut einlesen, wenn du eine aktualisierte Fassung hast oder die Einträge zurücksetzen möchtest. Die Verarbeitung passiert vollständig lokal in deinem Browser.</p></div></div>';
     if (state.questions.length) {
-      html += '<div class="notice info" style="margin-bottom:.9rem">' + icon('info') + '<div><strong>Es sind bereits Fragen gespeichert</strong>' +
-        '<p>Ein neuer Import ersetzt alle vorhandenen Fragen und Bilder. Fortschritt, Notizen und Merkliste bleiben erhalten, sofern die Fragennummern gleich bleiben; eine laufende Sitzung wird beendet.</p></div></div>';
+      html += '<div class="notice info" style="margin-bottom:.9rem">' + icon('info') + '<div><strong>Aktuell sind ' + state.questions.length + ' Fragen und ' + state.images.size + ' Bilder gespeichert</strong>' +
+        '<p>Ein erneuter PDF-Import ersetzt alle vorhandenen Fragen und Bilder. Fortschritt, Notizen und Merkliste bleiben erhalten, sofern die Fragennummern gleich bleiben; eine laufende Sitzung wird beendet.</p></div></div>';
     }
     html += '<div class="grid grid-2">' +
       '<div class="drop-zone' + (f.questions ? ' has-file' : '') + '" id="dz-q"><div class="dz-title">' + icon('book') + 'Sachkundefragen (Fragen-PDF)</div>' +
@@ -107,7 +107,7 @@
         '<div class="progress-line"><span id="import-progress-bar" style="width:' + pct + '%"></span></div></div>';
     }
     html += '<div class="btn-row" style="margin-top:1rem">' +
-      '<button class="btn" type="button" id="run-import-btn" data-action="run-import"' + (busy || !f.questions || !f.solutions ? ' disabled' : '') + '>' + icon('upload') + (busy ? 'Wird eingelesen …' : 'PDFs importieren') + '</button>' +
+      '<button class="btn" type="button" id="run-import-btn" data-action="run-import"' + (busy || !f.questions || !f.solutions ? ' disabled' : '') + '>' + icon('upload') + (busy ? 'Wird eingelesen …' : 'PDFs einlesen und übernehmen') + '</button>' +
       '<span class="small muted">Erwartet: 197 Fragen, 197 Lösungen, 7 Bilder</span></div>';
 
     if (state.questions.length) html += reportHTML();

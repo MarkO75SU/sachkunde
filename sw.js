@@ -1,5 +1,5 @@
 /* Service Worker: cached die komplette App inkl. pdf.js, CMaps und Schriften für Offline-Betrieb. */
-const CACHE_VERSION = 'sachkunde-trainer-v1';
+const CACHE_VERSION = 'sachkunde-trainer-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   './assets/app-manage.js',
   './assets/app-data.js',
   './assets/boot.js',
+  './assets/seed.json',
   './vendor/pdfjs/pdf.min.js',
   './vendor/pdfjs/pdf.worker.min.js',
   './vendor/pdfjs/LICENSE',
@@ -228,6 +229,8 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  /* Anmelde-API nie aus dem Cache bedienen. */
+  if (url.pathname.includes('/api/')) return;
 
   if (req.mode === 'navigate') {
     event.respondWith(
