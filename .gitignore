@@ -1,0 +1,8 @@
+# Prüfungs-PDFs (fremde Inhalte, nicht öffentlich ins Repository)
+Sachkundefragen-neu-ab-01.01.2025.pdf
+Sachkundefragen-Loesungen-neu-ab-01.01.2025.pdf
+
+# temporär / OS
+.DS_Store
+Thumbs.db
+.vercel
